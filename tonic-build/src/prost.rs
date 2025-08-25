@@ -28,6 +28,7 @@ pub fn configure() -> Builder {
         enum_attributes: Vec::new(),
         type_attributes: Vec::new(),
         boxed: Vec::new(),
+        arc: Vec::new(),
         btree_map: None,
         bytes: None,
         server_attributes: Attributes::default(),
@@ -297,6 +298,7 @@ pub struct Builder {
     pub(crate) message_attributes: Vec<(String, String)>,
     pub(crate) enum_attributes: Vec<(String, String)>,
     pub(crate) boxed: Vec<String>,
+    pub(crate) arc: Vec<String>,
     pub(crate) btree_map: Option<Vec<String>>,
     pub(crate) bytes: Option<Vec<String>>,
     pub(crate) server_attributes: Attributes,
@@ -417,8 +419,26 @@ impl Builder {
     /// Add additional boxed fields.
     ///
     /// Passed directly to `prost_build::Config.boxed`.
-    pub fn boxed<P: AsRef<str>>(mut self, path: P) -> Self {
-        self.boxed.push(path.as_ref().to_string());
+    pub fn r#box<I, S>(mut self, paths: I) -> Self
+    where
+        I: IntoIterator<Item = S>,
+        S: AsRef<str>,
+    {
+        self.boxed
+            .extend(paths.into_iter().map(|it| it.as_ref().to_string()));
+        self
+    }
+
+    /// Add additional Arc fields.
+    ///
+    /// Passed directly to `prost_build::Config.arc`.
+    pub fn arc<I, S>(mut self, paths: I) -> Self
+    where
+        I: IntoIterator<Item = S>,
+        S: AsRef<str>,
+    {
+        self.arc
+            .extend(paths.into_iter().map(|it| it.as_ref().to_string()));
         self
     }
 
@@ -674,9 +694,8 @@ impl Builder {
         for (prost_path, attr) in self.enum_attributes.iter() {
             config.enum_attribute(prost_path, attr);
         }
-        for prost_path in self.boxed.iter() {
-            config.boxed(prost_path);
-        }
+        config.r#box(&self.boxed);
+        config.arc(&self.arc);
         if let Some(ref paths) = self.btree_map {
             config.btree_map(paths);
         }

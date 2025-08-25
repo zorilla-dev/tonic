@@ -22,6 +22,9 @@ prost-types = { version = "0.13", optional = true }
 quote = "1.0"
 syn = "2.0"
 
+[patch.crates-io]
+prost-build = { path = "../../prost/prost-build" }
+
 [features]
 default = ["transport", "prost"]
 prost = ["prost-build", "dep:prost-types"]
